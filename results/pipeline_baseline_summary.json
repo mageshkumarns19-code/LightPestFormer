@@ -1,0 +1,67 @@
+{
+  "settings": {
+    "repo": "/kaggle/input/datasets/lpf-ablation-ckpts",
+    "model_module": "models_ablation",
+    "model_class": "EffB2Baseline",
+    "classifier": "/kaggle/input/datasets/lpf-ablation-ckpts/best_effnetb2_baseline.pth",
+    "detector": "/kaggle/input/datasets/lpf-e2e-files/best.pt",
+    "test_csv": "/kaggle/working/insect204_test_fixed.csv",
+    "train_csv": null,
+    "data_root": null,
+    "path_col": null,
+    "label_col": null,
+    "conf": 0.25,
+    "iou": 0.7,
+    "imgsz": 640,
+    "pad": 0.1,
+    "limit": 0,
+    "device": "cpu",
+    "out": "/kaggle/working/e2e_baseline_results",
+    "demo_images": "/kaggle/input/datasets/agropest12/AgroPest-12/test/images",
+    "demo_out": "/kaggle/working/e2e_baseline_demo",
+    "demo_n": 12
+  },
+  "n_images": 15880,
+  "detection_rate": 0.8236775818639799,
+  "classifier_full_image": {
+    "n": 15880,
+    "top1": 0.7787783375314862,
+    "macro_f1": 0.7630349314932895,
+    "weighted_f1": 0.7760692354054951,
+    "weighted_recall": 0.7787783375314862,
+    "distinct_predicted_classes": 204,
+    "top5": 0.9204030226700252
+  },
+  "cascade_detect_crop_classify": {
+    "n": 15880,
+    "top1": 0.7386020151133501,
+    "macro_f1": 0.7179062143649414,
+    "weighted_f1": 0.7376829550020804,
+    "weighted_recall": 0.7386020151133501,
+    "distinct_predicted_classes": 204,
+    "top5": 0.8839420654911839
+  },
+  "detected_subset_full_image": {
+    "n": 13080,
+    "top1": 0.7906727828746177,
+    "macro_f1": 0.7644148424394622,
+    "weighted_f1": 0.7876811425284322,
+    "weighted_recall": 0.7906727828746177,
+    "distinct_predicted_classes": 204
+  },
+  "detected_subset_cascade": {
+    "n": 13080,
+    "top1": 0.7418960244648318,
+    "macro_f1": 0.7025504795429341,
+    "weighted_f1": 0.7406990461087486,
+    "weighted_recall": 0.7418960244648318,
+    "distinct_predicted_classes": 204
+  },
+  "latency": {
+    "detector_ms_median": 119.94377899998199,
+    "classifier_on_crop_ms_median": 64.9933350002243,
+    "classifier_full_image_ms_median": 63.6229035001179,
+    "pipeline_ms_median": 185.1618230002714,
+    "pipeline_fps": 5.400681327265471
+  }
+}

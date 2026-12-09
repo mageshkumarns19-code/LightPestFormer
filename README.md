@@ -1,224 +1,98 @@
-# LightPestFormer: Lightweight Transformer-Inspired Pest Recognition
+# LightPestFormer: detect-then-classify pipeline for insect pests
 
-> **Paper:** *LightPestFormer: A Lightweight Multi-Scale Semantic Attention Network for Fine-Grained Insect Classification and Detection*
-> **Journal:** *(Under Review — Q1 Journal)*
-> **Authors:** Mageshkumar N S et al.
+Code, trained-model definitions, and result files for the manuscript
+*"From Identification to Monitoring: A Detect-then-Classify Pipeline for Insect Pests,
+a 204-Class Benchmark, and a Negative Result for Multi-Scale Attention"*
+(Mageshkumar N, Saravanan Srinivasan, ArunPriya N; under review).
 
----
+> **Correction.** An earlier version of this repository reported much higher accuracy (89.73%) for the
+> classifier. Those numbers are withdrawn: the earlier classifier was trained on images that were silently
+> loaded as blank gray frames (Windows paths in a CSV plus a `try/except` that returned a gray image).
+> Everything in this repository has been rebuilt and re-run with the repaired pipeline.
 
-## Overview
+## What is in the paper
 
-LightPestFormer is a dual-branch framework for agricultural pest recognition:
+* A **YOLO11n detector** (AgroPest-12, 12 coarse groups) and an **EfficientNet-B2 classifier**
+  (INSECT204, 204 taxa) joined into a detect-then-classify pipeline.
+* Three classifiers trained with the same schedule:
+  * **A** - EfficientNet-B2 baseline, label-smoothed cross-entropy
+  * **B** - MSSA (Multi-Scale Semantic Attention) head with the hybrid loss (supervised contrastive + mixup)
+  * **C** - MSSA head with plain label-smoothed cross-entropy
+* Result: the plain baseline is **not** beaten by MSSA (negative result).
 
-| Branch | Backbone | Task | Dataset | Key Metric |
-|---|---|---|---|---|
-| **LightPestFormer** | EfficientNet-B2 + MSSA | Classification | INSECT204 | Top-1 Acc = **89.73%** |
-| **YOLO11n** | CSPNet | Detection | AgroPest-12 | mAP@50 = **79.4%** |
+## Results (INSECT204 test split, 15,880 images, one run per model)
 
-![Architecture](results/figures/ARCH_architecture_diagram.png)
+| Model | Top-1 (%) | Top-5 (%) | Macro-F1 (%) | ECE | Params (M) | GFLOPs |
+|---|---|---|---|---|---|---|
+| A. EfficientNet-B2 baseline | **77.88** | **92.04** | **76.30** | 0.043 | 7.99 | 1.32 |
+| B. MSSA + hybrid recipe | 77.15 | 91.98 | 75.56 | 0.054 | 8.27 | 1.27 |
+| C. MSSA + plain CE | 76.91 | 91.07 | 75.29 | 0.040 | 8.27 | 1.27 |
 
----
+Paired McNemar tests: A vs B p = 0.002, A vs C p = 2e-5, B vs C p = 0.32.
+Detector (YOLO11n, AgroPest-12 test split): mAP@0.5 = 79.5%, mAP@0.5:0.95 = 46.5%.
+Pipeline (model A): Top-1 77.9% on the full image vs 73.9% for detect -> crop -> classify.
+All numbers are in `results/`; the notebooks regenerate them.
 
-## Repository Structure
-
-```
-LightPestFormer/
-├── configs/
-│   ├── lightpestformer.yaml      # classification training config
-│   └── yolo11n_agropest.yaml     # YOLO detection config
-├── datasets/
-│   ├── insect204_split.py        # train/val/test split script
-│   ├── agropest12_prepare.py     # YOLO-format label prep
-│   └── transforms.py             # augmentation pipeline
-├── models/
-│   ├── lightpestformer.py        # full model (backbone + MSSA + head)
-│   ├── mssa.py                   # Multi-Scale Semantic Attention module
-│   └── hybrid_loss.py            # HybridLoss (LSCE + SCL)
-├── train/
-│   ├── train_classification.py   # two-phase LightPestFormer training
-│   └── train_detection.py        # YOLO11n training wrapper
-├── evaluate/
-│   ├── eval_classification.py    # Top-1/5, per-class metrics, ECE
-│   └── eval_detection.py         # mAP@50, mAP@50-95, PR curve
-├── xai/
-│   ├── gradcam.py                # GradCAM on MSSA output
-│   ├── gradcam_pp.py             # GradCAM++ implementation
-│   ├── tsne_features.py          # t-SNE of 256-dim embeddings
-│   └── attention_maps.py         # MSSA per-scale attention visualization
-├── scripts/
-│   ├── make_arch_diagram.py      # generate architecture figure
-│   └── export_onnx.py            # export model to ONNX
-├── results/
-│   ├── figures/                  # all paper figures (G1–G20 + ARCH)
-│   └── tables/                   # CSV exports of T1–T8
-├── weights/
-│   └── .gitkeep                  # model checkpoints go here (see below)
-├── requirements.txt
-├── environment.yml
-├── .gitignore
-└── README.md
-```
-
----
-
-## Quick Start
-
-### 1. Clone & install
-
-```bash
-git clone https://github.com/<your-username>/LightPestFormer.git
-cd LightPestFormer
-pip install -r requirements.txt
-```
-
-Or with conda:
-
-```bash
-conda env create -f environment.yml
-conda activate lightpestformer
-```
-
-### 2. Prepare datasets
-
-**INSECT204** — download from [IP102 benchmark](https://github.com/xpwu95/IP102) and reorganise:
-
-```bash
-python datasets/insect204_split.py \
-    --src /path/to/INSECT204_raw \
-    --dst data/INSECT204 \
-    --split 0.8 0.1 0.1
-```
-
-**AgroPest-12** — place in YOLO format under `data/AgroPest12/`:
+## Repository layout
 
 ```
-data/AgroPest12/
-├── images/{train,val,test}/
-└── labels/{train,val,test}/
+src/lightpestformer.py     MSSA classifier (models B and C); loads the released checkpoints with strict=True
+src/models_baseline.py     baseline classifier (model A)
+src/e2e_pipeline_eval.py   detect -> crop -> classify evaluation
+notebooks/                 Kaggle notebooks, run in numeric order (see below)
+results/                   metrics, paired tests, per-class results, per-image pipeline predictions, training logs
+weights/                   see weights/README.md
 ```
 
-Then run `python datasets/agropest12_prepare.py --root data/AgroPest12`.
+## Data
 
-### 3. Train LightPestFormer (classification)
+* **INSECT204**: https://data.mendeley.com/datasets/g7zs2wfmf3/1
+* **AgroPest-12**: https://www.kaggle.com/datasets/rupankarmajumdar/crop-pests-dataset
 
-```bash
-python train/train_classification.py --config configs/lightpestformer.yaml
-```
+Preparation (done in notebook 01): exact-duplicate removal by MD5 (108,270 -> 104,632 images), in-place
+centre-crop to 224 x 224, per-class random 70/15/15 split with seed 42 (73,146 / 15,606 / 15,880).
+AgroPest-12 evaluation removes 3 duplicate images and 3 empty-label pairs.
 
-Training runs in two phases automatically:
-- **Phase 1** (5 epochs): Backbone frozen, MSSA + head only, Adam lr=1e-3
-- **Phase 2** (40 epochs): All params unfrozen, cosine LR, early-stop patience=10
+## Reproducing the experiments
 
-Checkpoints saved to `weights/lightpestformer_best.pth`.
+The experiments were run in Kaggle notebooks (GPU T4 for training, CPU for the analysis notebooks).
 
-### 4. Train YOLO11n (detection)
-
-```bash
-python train/train_detection.py --config configs/yolo11n_agropest.yaml
-```
-
-Best epoch saved to `weights/yolo11n_best.pt` (runs 85 epochs, early-stop patience=30).
-
-### 5. Evaluate
-
-```bash
-# Classification
-python evaluate/eval_classification.py \
-    --weights weights/lightpestformer_best.pth \
-    --data data/INSECT204
-
-# Detection
-python evaluate/eval_detection.py \
-    --weights weights/yolo11n_best.pt \
-    --data data/AgroPest12
-```
-
-### 6. XAI visualizations
-
-```bash
-# GradCAM
-python xai/gradcam.py --weights weights/lightpestformer_best.pth --image path/to/sample.jpg
-
-# t-SNE of test-set embeddings
-python xai/tsne_features.py --weights weights/lightpestformer_best.pth --data data/INSECT204/test
-
-# MSSA attention maps
-python xai/attention_maps.py --weights weights/lightpestformer_best.pth --image path/to/sample.jpg
-```
-
----
-
-## Pre-trained Weights
-
-Due to file size, weights are hosted on Google Drive / Zenodo:
-
-| Model | Dataset | Acc / mAP | Download |
-|---|---|---|---|
-| LightPestFormer | INSECT204 | Top-1 89.73% | [Download](#) |
-| YOLO11n | AgroPest-12 | mAP@50 79.4% | [Download](#) |
-
-Place downloaded files in the `weights/` folder.
-
----
-
-## Key Hyperparameters
-
-| Parameter | Value |
+| Notebook | Purpose |
 |---|---|
-| Backbone | EfficientNet-B2 (timm, ImageNet pre-trained) |
-| MSSA projection dim | 256 |
-| Dropout | 0.30 |
-| Phase 1 lr | 1e-3 (Adam) |
-| Phase 2 backbone lr | 1e-4 |
-| Phase 2 MSSA/head lr | 5e-4 |
-| HybridLoss α | 0.70 → 0.85 (annealed) |
-| Label smoothing ε | 0.10 |
-| Contrastive τ | 0.07 |
-| Input resolution | 224 × 224 |
-| Parameters | 8.21 M |
-| FLOPs | 634.54 M |
-| Inference latency | 12.62 ms (GPU) |
+| 01 | prepare INSECT204, train model B (MSSA + hybrid recipe) |
+| 02 | train model A (baseline) |
+| 03 | train model C (MSSA + plain CE) |
+| 04 | detector evaluation on AgroPest-12, per-class and calibration analysis |
+| 05 | compare A, B, C: bootstrap CIs, McNemar tests, efficiency |
+| 06, 07 | end-to-end pipeline with model B / model A |
+| 08 | qualitative demo panel |
 
----
+The notebooks refer to Kaggle dataset paths of the authors; adjust the input paths to your own copies.
 
-## Results
+## Loading a model
 
-### Classification — INSECT204
+```python
+import torch
+from src.lightpestformer import LightPestFormer
 
-| Method | Top-1 Acc | Top-5 Acc | Params |
-|---|---|---|---|
-| ResNet-50 | 79.14% | 93.82% | 25.6 M |
-| EfficientNet-B2 | 84.31% | 96.15% | 9.1 M |
-| ViT-B/16 | 85.67% | 97.03% | 86.0 M |
-| **LightPestFormer (ours)** | **89.73%** | **98.21%** | **8.21 M** |
+ckpt = torch.load("best_lightpestformer.pth", map_location="cpu")
+model = LightPestFormer(num_classes=204, embed_dim=512, dropout=0.4, pretrained=False)
+model.load_state_dict(ckpt["state_dict"])      # class order is in ckpt["class_to_idx"]
+model.eval()
+```
 
-### Detection — AgroPest-12
+Preprocessing at test time: resize to 255, centre-crop 224, ImageNet mean/std normalisation.
 
-| Method | mAP@50 | mAP@50-95 | FPS |
-|---|---|---|---|
-| YOLOv5s | 71.2% | 43.8% | 140 |
-| YOLOv8n | 75.6% | 47.3% | 128 |
-| **YOLO11n (ours)** | **79.4%** | **51.2%** | **89** |
+## Known limitations
 
----
+One training run per model (no seed variance); exact-hash de-duplication only (near-duplicates may span splits);
+INSECT204 labels mix taxonomic ranks; the pipeline was not validated on field photographs with species labels.
+See the paper for details.
 
 ## Citation
 
-If you use this work, please cite:
-
-```bibtex
-@article{lightpestformer2025,
-  title   = {LightPestFormer: A Lightweight Multi-Scale Semantic Attention Network
-             for Fine-Grained Insect Classification and Detection},
-  author  = {Mageshkumar, N S and others},
-  journal = {(Journal Name)},
-  year    = {2025},
-  note    = {Under Review}
-}
-```
-
----
+Please cite the paper once it is published. [Citation to be added.]
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+[To be chosen by the authors before public release.]

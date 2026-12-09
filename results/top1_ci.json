@@ -1,0 +1,16 @@
+{
+  "top1_ci95": {
+    "EfficientNet-B2 baseline": [
+      77.22921914357683,
+      78.54549748110831
+    ],
+    "LightPestFormer (hybrid recipe)": [
+      76.50503778337531,
+      77.77707808564232
+    ],
+    "LightPestFormer arch, plain CE": [
+      76.25928841309823,
+      77.58202141057934
+    ]
+  }
+}

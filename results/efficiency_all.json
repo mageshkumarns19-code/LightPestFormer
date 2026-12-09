@@ -1,0 +1,23 @@
+{
+  "EfficientNet-B2 baseline": {
+    "params_M": 7.98843,
+    "GFLOPs": 1.315685344,
+    "GMACs": 0.657842672,
+    "latency_ms_cpu_bs1": 60.14198649999969,
+    "latency_ms_gpu_bs1": 10.96891550000123
+  },
+  "LightPestFormer (hybrid recipe)": {
+    "params_M": 8.270801,
+    "GFLOPs": 1.268739552,
+    "GMACs": 0.634369776,
+    "latency_ms_cpu_bs1": 52.54188699998963,
+    "latency_ms_gpu_bs1": 12.764143000026706
+  },
+  "LightPestFormer arch, plain CE": {
+    "params_M": 8.270801,
+    "GFLOPs": 1.268739552,
+    "GMACs": 0.634369776,
+    "latency_ms_cpu_bs1": 52.81782599999474,
+    "latency_ms_gpu_bs1": 12.642811000006304
+  }
+}
