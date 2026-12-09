@@ -95,4 +95,4 @@ Please cite the paper once it is published. [Citation to be added.]
 
 ## License
 
-[To be chosen by the authors before public release.]
+This project is released under the MIT License (see `LICENSE`)
